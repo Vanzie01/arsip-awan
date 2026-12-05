@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArsipAwan - Sistem Arsip Dokumen Cloud</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- Multi-layer Parallax Ambient Backdrop -->
+  <div class="parallax-stage" aria-hidden="true">
+    <div class="parallax-layer layer-back" data-speed="0.14">
+      <div class="ambient-orb orb-top"></div>
+      <div class="ambient-orb orb-mid"></div>
+    </div>
+    <div class="parallax-layer layer-front" data-speed="0.28">
+      <div class="cloud-watermark cloud-1"></div>
+      <div class="cloud-watermark cloud-2"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Top Header -->
+  <header class="mobile-bar">
+    <div class="mobile-brand">
+      <img src="assets/favicon.png" alt="Logo ArsipAwan" class="mobile-logo" />
+      <span class="mobile-brand-name">ArsipAwan</span>
+    </div>
+    <div class="mobile-bar-actions">
+      <button id="themeToggleMobile" class="clay-theme-toggle" type="button" aria-label="Ganti tema gelap atau terang">
+        <span class="toggle-track">
+          <span class="toggle-thumb"></span>
+        </span>
+      </button>
+      <button id="btnMobileMenu" class="clay-icon-btn" type="button" aria-label="Buka menu navigasi">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <div id="sidebarOverlay" class="sidebar-overlay hidden"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar Claymorphism -->
+    <aside id="sidebar" class="sidebar clay-surface">
+      <!-- Brand Lockup: Logo PNG transparan dengan nama ArsipAwan langsung di dalam gambar -->
+      <div class="brand-lockup">
+        <img src="assets/logo-dark.png" alt="ArsipAwan - Arsip Dokumen Cloud" class="brand-logo-img logo-for-dark" />
+        <img src="assets/logo-light.png" alt="ArsipAwan - Arsip Dokumen Cloud" class="brand-logo-img logo-for-light" />
+      </div>
+
+      <!-- Morphing Navigation Menu -->
+      <nav class="nav-menu" id="navMenu" aria-label="Navigasi utama">
+        <div id="navMorphPill" class="nav-morph-pill" aria-hidden="true"></div>
+        <button class="nav-btn active" data-view="arsip" type="button">
+          <span class="nav-indicator"></span>
+          <span>Daftar Arsip Dokumen</span>
+        </button>
+        <button class="nav-btn" data-view="unggah" type="button">
+          <span class="nav-indicator"></span>
+          <span>Unggah Dokumen Baru</span>
+        </button>
+        <button class="nav-btn" data-view="riwayat" type="button">
+          <span class="nav-indicator"></span>
+          <span>Log Riwayat Akses</span>
+        </button>
+      </nav>
+
+      <!-- Dual Theme Switch (Gelap: Hitam-Merah | Terang: Putih-Merah) -->
+      <div class="theme-panel clay-inset">
+        <div class="theme-panel-row">
+          <span class="theme-label">Mode Tampilan</span>
+          <button id="themeToggleDesktop" class="clay-theme-toggle" type="button" aria-label="Ganti tema gelap atau terang">
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+          </button>
+        </div>
+        <div id="themeModeText" class="theme-mode-desc">Tema Gelap (Hitam &amp; Merah)</div>
+      </div>
+
+      <!-- Cloud Status Card -->
+      <div class="status-card clay-inset">
+        <div class="status-card-title">Status Koneksi Cloud</div>
+        <div id="cloudStatusBadge" class="status-pill status-wait">Memeriksa koneksi...</div>
+        <p class="status-card-note">
+          Database: PostgreSQL (3 Tabel)<br />
+          Storage: Bucket <code>arsip-dokumen</code>
+        </p>
+      </div>
+
+      <footer class="sidebar-footer">
+        <strong>Tim Pengembang</strong><br />
+        Aditya Yusuf Alkamsa<br />
+        Muhammad Alfan Fahluzi<br />
+        <span>Komputasi Awan - IBI Kosgoro 1957</span>
+      </footer>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Parallax Hero / Header Card -->
+      <section class="hero-header clay-card" data-parallax="0.06">
+        <div class="hero-text">
+          <h1 id="pageTitle">Repositori Arsip Dokumen</h1>
+          <p id="pageDesc" class="page-desc">Pengelolaan surat dan dokumen resmi terhubung ke database PostgreSQL serta Cloud Storage.</p>
+        </div>
+        <div class="hero-actions">
+          <button id="btnQuickUpload" class="btn-clay-primary" type="button">+ Unggah Arsip</button>
+          <button id="btnRefresh" class="btn-clay-secondary" type="button">Muat Ulang</button>
+        </div>
+      </section>
+
+      <!-- Setup Banner (otomatis hilang saat config.js sudah diisi) -->
+      <div id="setupBanner" class="setup-banner clay-card hidden">
+        <strong>Mode Pratinjau Lokal:</strong> File <code>config.js</code> belum diisi kredensial Supabase Anda.
+        Data di bawah adalah pratinjau lokal. Isi <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code>
+        di <code>config.js</code> agar terhubung langsung ke database PostgreSQL dan Cloud Storage Anda.
+      </div>
+
+      <!-- KPI Summary Row (Claymorphism 3D Cards) -->
+      <section class="stats-grid" aria-label="Ringkasan data cloud">
+        <article class="stat-card clay-card">
+          <span class="stat-label">Total Dokumen Arsip</span>
+          <strong id="statDocs" class="stat-value">0</strong>
+          <span class="stat-meta">Tabel arsip_dokumen</span>
+        </article>
+        <article class="stat-card clay-card">
+          <span class="stat-label">Kategori Terdaftar</span>
+          <strong id="statCats" class="stat-value">0</strong>
+          <span class="stat-meta">Tabel kategori_dokumen</span>
+        </article>
+        <article class="stat-card clay-card">
+          <span class="stat-label">File Cloud Storage</span>
+          <strong id="statFiles" class="stat-value">0</strong>
+          <span class="stat-meta">Bucket arsip-dokumen</span>
+        </article>
+        <article class="stat-card clay-card stat-card-red">
+          <span class="stat-label">Total Record Database</span>
+          <strong id="statTotalRec" class="stat-value">0</strong>
+          <span class="stat-meta">Gabungan 3 tabel relasional</span>
+        </article>
+      </section>
+
+      <!-- VIEW 1: DAFTAR ARSIP -->
+      <section id="view-arsip" class="panel clay-card view-stage view-active">
+        <div class="toolbar">
+          <input id="searchInput" class="clay-input" type="search" placeholder="Cari kode arsip, judul dokumen, atau unit pengirim..." />
+          <select id="filterKategori" class="clay-input">
+            <option value="">Semua Kategori</option>
+          </select>
+          <select id="filterTahun" class="clay-input">
+            <option value="">Semua Tahun</option>
+            <option value="2026">2026</option>
+            <option value="2025">2025</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kode Arsip</th>
+                <th>Judul Dokumen &amp; Unit</th>
+                <th>Kategori</th>
+                <th>Tahun</th>
+                <th>Status</th>
+                <th>Aksi File Cloud</th>
+              </tr>
+            </thead>
+            <tbody id="arsipTableBody">
+              <tr><td colspan="6" class="empty-cell">Memuat data arsip...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 2: UNGGAH DOKUMEN BARU -->
+      <section id="view-unggah" class="panel clay-card view-stage hidden">
+        <div class="panel-head">
+          <h2>Unggah Arsip Baru ke Cloud Storage &amp; Database</h2>
+          <p>File PDF akan disimpan ke bucket <code>arsip-dokumen</code> dan metadata beserta log akses langsung tercatat di PostgreSQL.</p>
+        </div>
+
+        <form id="uploadForm" class="form-grid">
+          <div class="field">
+            <label for="inKode">Kode Arsip</label>
+            <input id="inKode" class="clay-input" type="text" placeholder="Contoh: SK/021/IT/2026" required />
+          </div>
+          <div class="field">
+            <label for="inKategori">Kategori Dokumen</label>
+            <select id="inKategori" class="clay-input" required></select>
+          </div>
+          <div class="field field-full">
+            <label for="inJudul">Judul Dokumen</label>
+            <input id="inJudul" class="clay-input" type="text" placeholder="Masukkan judul lengkap dokumen arsip" required />
+          </div>
+          <div class="field">
+            <label for="inUnit">Unit Pengirim</label>
+            <input id="inUnit" class="clay-input" type="text" placeholder="Contoh: Divisi Infrastruktur TI" required />
+          </div>
+          <div class="field">
+            <label for="inTahun">Tahun Dokumen</label>
+            <input id="inTahun" class="clay-input" type="number" value="2026" min="2000" max="2100" required />
+          </div>
+          <div class="field">
+            <label for="inPengguna">Diunggah Oleh</label>
+            <input id="inPengguna" class="clay-input" type="text" value="Aditya Yusuf Alkamsa" required />
+          </div>
+          <div class="field">
+            <label for="inFile">Pilih File Dokumen (PDF / Gambar)</label>
+            <input id="inFile" class="clay-input" type="file" accept=".pdf,.png,.jpg,.jpeg" required />
+          </div>
+          <div class="field field-full form-actions">
+            <button id="btnSubmitUpload" class="btn-clay-primary" type="submit">Simpan &amp; Unggah ke Cloud</button>
+            <span id="uploadMessage" class="form-msg"></span>
+          </div>
+        </form>
+      </section>
+
+      <!-- VIEW 3: LOG RIWAYAT AKSES -->
+      <section id="view-riwayat" class="panel clay-card view-stage hidden">
+        <div class="panel-head">
+          <h2>Log Riwayat Akses Dokumen</h2>
+          <p>Setiap aksi unggah, pratinjau, dan unduh file tersimpan pada tabel <code>riwayat_akses</code> dengan relasi Foreign Key ke tabel arsip.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID Log</th>
+                <th>Kode &amp; Judul Dokumen</th>
+                <th>Pengguna</th>
+                <th>Aksi</th>
+                <th>Catatan</th>
+                <th>Waktu</th>
+              </tr>
+            </thead>
+            <tbody id="riwayatTableBody">
+              <tr><td colspan="6" class="empty-cell">Memuat riwayat akses...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Preview PDF (Claymorphism Morph Dialog) -->
+  <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box clay-card">
+      <div class="modal-head">
+        <div>
+          <strong id="modalTitle">Pratinjau Dokumen</strong>
+          <div id="modalSub" class="modal-sub"></div>
+        </div>
+        <div class="modal-actions">
+          <a id="modalOpenNew" class="btn-clay-secondary" href="#" target="_blank" rel="noopener">Buka Tab Baru</a>
+          <button id="btnCloseModal" class="btn-clay-primary" type="button">Tutup</button>
+        </div>
+      </div>
+      <iframe id="previewFrame" title="Pratinjau File Cloud"></iframe>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
