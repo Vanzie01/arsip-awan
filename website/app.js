@@ -7,8 +7,8 @@ const cfg = window.ARSIPAWAN_CONFIG || {};
 const isConfigured =
   cfg.SUPABASE_URL &&
   cfg.SUPABASE_ANON_KEY &&
-  !cfg.SUPABASE_URL.includes("https://bphxwqzaskudohqjivzd.supabase.co") &&
-  !cfg.SUPABASE_ANON_KEY.includes("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwaHh3cXphc2t1ZG9ocWppdnpkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODMxMzgsImV4cCI6MjExMjA1OTEzOH0.7R06wOcMhR0S8yg5swMOlUp_T_sX1udVV6p97q4Lu1U");
+  !cfg.SUPABASE_URL.includes("") &&
+  !cfg.SUPABASE_ANON_KEY.includes("");
 
 const supabaseClient =
   isConfigured && window.supabase
