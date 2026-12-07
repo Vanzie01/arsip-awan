@@ -7,8 +7,8 @@ const cfg = window.ARSIPAWAN_CONFIG || {};
 const isConfigured =
   cfg.SUPABASE_URL &&
   cfg.SUPABASE_ANON_KEY &&
-  !cfg.SUPABASE_URL.includes("") &&
-  !cfg.SUPABASE_ANON_KEY.includes("");
+  !cfg.SUPABASE_URL.includes("PROJECT_REF_ANDA") &&
+  !cfg.SUPABASE_ANON_KEY.includes("TEMPEL_ANON_PUBLIC_KEY");
 
 const supabaseClient =
   isConfigured && window.supabase
