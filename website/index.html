@@ -3,17 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ArsipAwan - Platform Arsip Dokumen Cloud</title>
+  <title>ArsipAwan - Arsip Dokumen Digital</title>
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="stylesheet" href="styles.css" />
-  <!-- Animasi Terukur: Vanta.js NET (Hero), Rough Notation (Judul), Lottie (Fitur Unggah) -->
   <script defer src="https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/rough-notation@0.5.1/lib/rough-notation.iife.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lottie-web@5.12.2/build/player/lottie.min.js"></script>
 </head>
 <body>
-  <!-- Subtle Parallax Geometric Watermark -->
   <div class="parallax-stage" aria-hidden="true">
     <div class="parallax-layer" data-speed="0.18">
       <div class="cloud-watermark cloud-1"></div>
@@ -21,7 +19,7 @@
     </div>
   </div>
 
-  <!-- Mobile Sticky Top Bar (z-index: 60) -->
+  <!-- Bilah Atas Mobile -->
   <header class="mobile-bar">
     <div class="mobile-brand">
       <img src="assets/favicon.png" alt="Logo ArsipAwan" class="mobile-logo" />
@@ -39,45 +37,39 @@
     </div>
   </header>
 
-  <!-- Mobile Backdrop Overlay (z-index: 80, selalu di bawah Sidebar z-index: 90) -->
   <div id="sidebarOverlay" class="sidebar-overlay hidden" aria-hidden="true"></div>
-
-  <!-- Toast Notification Container (z-index: 950) -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
   <div class="app-shell">
-    <!-- Sidebar Claymorphism (Mobile Drawer z-index: 90) -->
+    <!-- Sidebar Navigasi (ikut bergulir bersama halaman di desktop) -->
     <aside id="sidebar" class="sidebar clay-surface" aria-label="Sidebar navigasi">
       <button id="btnCloseSidebar" class="mobile-close-btn" type="button" aria-label="Tutup menu navigasi">&times;</button>
 
-      <!-- Brand Lockup -->
-      <div class="brand-lockup">
-        <img src="assets/logo-dark.png" alt="ArsipAwan - Arsip Dokumen Cloud" class="brand-logo-img logo-for-dark" />
-        <img src="assets/logo-light.png" alt="ArsipAwan - Arsip Dokumen Cloud" class="brand-logo-img logo-for-light" />
+      <div id="brandLockup" class="brand-lockup">
+        <img src="assets/logo-dark.png" alt="ArsipAwan" class="brand-logo-img logo-for-dark" />
+        <img src="assets/logo-light.png" alt="ArsipAwan" class="brand-logo-img logo-for-light" />
       </div>
 
-      <!-- Morphing Navigation Menu -->
       <nav class="nav-menu" id="navMenu" aria-label="Navigasi utama">
         <div id="navMorphPill" class="nav-morph-pill" aria-hidden="true"></div>
         <button class="nav-btn active" data-view="arsip" type="button">
           <span class="nav-indicator"></span>
           <span>Daftar Arsip Dokumen</span>
         </button>
-        <button class="nav-btn" data-view="unggah" type="button">
+        <button class="nav-btn admin-only hidden" data-view="unggah" type="button">
           <span class="nav-indicator"></span>
           <span>Unggah Dokumen Baru</span>
         </button>
         <button class="nav-btn" data-view="riwayat" type="button">
           <span class="nav-indicator"></span>
-          <span>Log Riwayat Akses</span>
+          <span>Riwayat Akses</span>
         </button>
-        <button class="nav-btn" data-view="backup" type="button">
+        <button class="nav-btn admin-only hidden" data-view="backup" type="button">
           <span class="nav-indicator"></span>
-          <span>Backup &amp; Recovery</span>
+          <span>Cadangan &amp; Pemulihan</span>
         </button>
       </nav>
 
-      <!-- Desktop Dual Theme Switch -->
       <div class="theme-panel clay-inset desktop-only-theme">
         <div class="theme-panel-row">
           <span class="theme-label">Mode Tampilan</span>
@@ -90,78 +82,66 @@
         <div id="themeModeText" class="theme-mode-desc">Mode Gelap</div>
       </div>
 
-      <!-- Admin Auth Card -->
-      <div class="auth-card clay-inset">
-        <div class="auth-card-title">Akses Administrator</div>
-        <div id="authUserText" class="auth-user-text">Mode Publik (Baca Saja)</div>
+      <!-- Kartu Sesi Pengelola (hanya muncul setelah berhasil masuk secara privat) -->
+      <div id="authCard" class="auth-card clay-inset hidden">
+        <div class="auth-card-title">Sesi Pengelola</div>
+        <div id="authUserText" class="auth-user-text"></div>
         <div class="auth-actions">
-          <button id="btnOpenLogin" class="btn-clay-primary btn-auth-sm" type="button">Masuk Admin</button>
-          <button id="btnLogout" class="btn-clay-secondary btn-auth-sm hidden" type="button">Keluar</button>
+          <button id="btnLogout" class="btn-clay-secondary btn-auth-sm" type="button">Keluar</button>
         </div>
       </div>
 
-      <!-- Cloud Status Card -->
+      <!-- Status Layanan -->
       <div class="status-card clay-inset">
-        <div class="status-card-title">Status Koneksi Cloud</div>
-        <div id="cloudStatusBadge" class="status-pill status-wait">Memeriksa koneksi...</div>
-        <p class="status-card-note">
-          Database: PostgreSQL (4 Tabel)<br />
-          Storage: Bucket <code>arsip-dokumen</code>
+        <div class="status-card-title">Status Layanan</div>
+        <div id="cloudStatusBadge" class="status-pill status-wait">Memeriksa...</div>
+        <p id="statusCardNote" class="status-card-note">
+          Arsip dokumen tersimpan aman dan siap diakses.
         </p>
       </div>
 
-      <!-- Footer Produk -->
       <footer class="sidebar-footer">
-        <strong>ArsipAwan Cloud</strong><br />
-        <span>Platform Arsip Digital v2.1</span><br />
-        <span>CRUD, Backup &amp; Recovery</span>
+        <strong>ArsipAwan</strong>
       </footer>
     </aside>
 
-    <!-- Main Workspace -->
+    <!-- Area Kerja Utama -->
     <main class="workspace">
-      <!-- Hero Card -->
       <section class="hero-header clay-card" id="heroSection" data-parallax="0.05">
         <div id="heroVanta" class="hero-vanta-bg" aria-hidden="true"></div>
         <div class="hero-content">
           <div class="hero-text">
             <h1 id="pageTitle">Repositori <span id="heroHighlight">Arsip Dokumen</span></h1>
-            <p id="pageDesc" class="page-desc">Kelola surat resmi dan dokumen terindeks dengan penyimpanan objek cloud yang cepat dan terstruktur.</p>
+            <p id="pageDesc" class="page-desc">Kelola dan telusuri surat resmi serta dokumen penting dengan cepat, rapi, dan aman.</p>
           </div>
           <div class="hero-actions">
-            <button id="btnQuickUpload" class="btn-clay-primary" type="button">+ Unggah Arsip</button>
+            <button id="btnQuickUpload" class="btn-clay-primary admin-only hidden" type="button">+ Unggah Arsip</button>
             <button id="btnRefresh" class="btn-clay-secondary" type="button">Muat Ulang</button>
           </div>
         </div>
       </section>
 
-      <!-- Setup Banner -->
-      <div id="setupBanner" class="setup-banner clay-card hidden">
-        <strong>Mode Pratinjau Lokal:</strong> File <code>config.js</code> belum terhubung ke kredensial Supabase.
-        Fitur CRUD, Tempat Sampah, Backup, dan Recovery dapat disimulasikan secara lokal di memori browser.
-      </div>
-
-      <!-- KPI Summary Row -->
-      <section class="stats-grid" aria-label="Ringkasan data cloud">
+      <!-- Ringkasan Statistik -->
+      <section class="stats-grid" aria-label="Ringkasan data arsip">
         <article class="stat-card clay-card">
           <span class="stat-label">Dokumen Aktif</span>
           <strong id="statDocs" class="stat-value">0</strong>
-          <span class="stat-meta">Tabel arsip_dokumen</span>
+          <span class="stat-meta">Dokumen tersedia</span>
         </article>
         <article class="stat-card clay-card">
-          <span class="stat-label">Kategori Terdaftar</span>
+          <span class="stat-label">Kategori Dokumen</span>
           <strong id="statCats" class="stat-value">0</strong>
-          <span class="stat-meta">Tabel kategori_dokumen</span>
+          <span class="stat-meta">Jenis dokumen</span>
         </article>
         <article class="stat-card clay-card">
-          <span class="stat-label">File Cloud Storage</span>
+          <span class="stat-label">Berkas Tersimpan</span>
           <strong id="statFiles" class="stat-value">0</strong>
-          <span class="stat-meta">Bucket arsip-dokumen</span>
+          <span class="stat-meta">Berkas digital</span>
         </article>
         <article class="stat-card clay-card stat-card-red">
-          <span class="stat-label">Total Record Database</span>
+          <span class="stat-label">Total Catatan</span>
           <strong id="statTotalRec" class="stat-value">0</strong>
-          <span class="stat-meta">Gabungan tabel relasional</span>
+          <span class="stat-meta">Seluruh data aktif</span>
         </article>
       </section>
 
@@ -189,7 +169,7 @@
                 <th>Kategori</th>
                 <th>Tahun</th>
                 <th>Status</th>
-                <th>Aksi File Cloud</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody id="arsipTableBody">
@@ -199,19 +179,18 @@
         </div>
       </section>
 
-      <!-- VIEW 2: UNGGAH DOKUMEN BARU -->
+      <!-- VIEW 2: UNGGAH DOKUMEN BARU (Khusus Pengelola) -->
       <section id="view-unggah" class="panel clay-card view-stage hidden">
         <div class="feature-banner clay-inset">
           <div id="lottieCloudFeature" class="lottie-box" aria-hidden="true"></div>
           <div class="panel-head-inline">
-            <h2>Unggah Arsip Baru ke Cloud Storage &amp; Database</h2>
-            <p>File PDF atau gambar akan dikirim ke bucket <code>arsip-dokumen</code>, lalu metadata dan log aktivitas tercatat otomatis di PostgreSQL.</p>
+            <h2>Unggah Dokumen Arsip Baru</h2>
+            <p>Pilih berkas PDF atau gambar, lalu lengkapi informasi dokumen agar mudah dicari dan tercatat rapi.</p>
           </div>
         </div>
 
         <div id="authLockNotice" class="auth-lock-notice clay-inset hidden">
-          <strong>Akses Terbatas:</strong> Untuk menjaga keamanan data (RLS aktif), unggah dokumen hanya diizinkan bagi Administrator yang sudah masuk.
-          <button id="btnLoginFromUpload" class="btn-clay-primary btn-auth-sm" type="button">Masuk Admin Sekarang</button>
+          <strong>Akses Terbatas:</strong> Hanya pengelola yang dapat mengunggah dokumen baru.
         </div>
 
         <form id="uploadForm" class="form-grid">
@@ -240,33 +219,33 @@
             <input id="inPengguna" class="clay-input" type="text" placeholder="Masukkan nama petugas pengunggah" required />
           </div>
           <div class="field">
-            <label for="inFile">Pilih File Dokumen (PDF / PNG / JPG, maks. 5 MB)</label>
+            <label for="inFile">Pilih Berkas Dokumen (PDF / PNG / JPG, maks. 5 MB)</label>
             <input id="inFile" class="clay-input" type="file" accept=".pdf,.png,.jpg,.jpeg" required />
           </div>
           <div class="field field-full form-actions">
-            <button id="btnSubmitUpload" class="btn-clay-primary" type="submit">Simpan &amp; Unggah ke Cloud</button>
+            <button id="btnSubmitUpload" class="btn-clay-primary" type="submit">Simpan Dokumen</button>
             <span id="uploadMessage" class="form-msg"></span>
           </div>
         </form>
       </section>
 
-      <!-- VIEW 3: LOG RIWAYAT AKSES (URUT WAKTU KRONOLOGIS) -->
+      <!-- VIEW 3: RIWAYAT AKSES (URUT WAKTU) -->
       <section id="view-riwayat" class="panel clay-card view-stage hidden">
         <div class="panel-head">
-          <h2>Log Riwayat Akses Dokumen</h2>
-          <p>Diurutkan secara kronologis berdasarkan <strong>waktu akses</strong> (bukan urutan kode surat). Riwayat tetap tersimpan meski dokumen dipindahkan ke tempat sampah atau dihapus permanen.</p>
+          <h2>Riwayat Akses Dokumen</h2>
+          <p>Menampilkan catatan aktivitas secara berurutan berdasarkan waktu akses terbaru. Riwayat tetap tersimpan meskipun dokumen dipindahkan ke tempat sampah.</p>
         </div>
 
         <div class="riwayat-toolbar">
           <input id="riwayatSearchInput" class="clay-input" type="search" placeholder="Cari pengguna, kode arsip, judul, atau catatan..." />
-          <select id="filterAksi" class="clay-input" aria-label="Filter jenis aksi log">
-            <option value="">Semua Aksi</option>
+          <select id="filterAksi" class="clay-input" aria-label="Filter jenis aktivitas">
+            <option value="">Semua Aktivitas</option>
             <option value="unggah">Unggah</option>
             <option value="lihat">Lihat</option>
             <option value="unduh">Unduh</option>
             <option value="perbarui">Perbarui</option>
-            <option value="hapus">Hapus (Sampah)</option>
-            <option value="backup">Backup</option>
+            <option value="hapus">Hapus</option>
+            <option value="backup">Cadangkan</option>
             <option value="pulihkan">Pulihkan</option>
             <option value="hapus_permanen">Hapus Permanen</option>
           </select>
@@ -281,10 +260,10 @@
           <table>
             <thead>
               <tr>
-                <th>ID Log</th>
+                <th>No. Log</th>
                 <th>Kode &amp; Judul Dokumen</th>
                 <th>Pengguna</th>
-                <th>Aksi</th>
+                <th>Aktivitas</th>
                 <th>Catatan</th>
                 <th>Waktu Akses</th>
               </tr>
@@ -296,69 +275,66 @@
         </div>
       </section>
 
-      <!-- VIEW 4: BACKUP & RECOVERY (KHUSUS ADMIN) -->
+      <!-- VIEW 4: CADANGAN & PEMULIHAN (Khusus Pengelola) -->
       <section id="view-backup" class="panel clay-card view-stage hidden">
         <div class="panel-head">
-          <h2>Pusat Backup, Tempat Sampah &amp; Recovery Dokumen</h2>
-          <p>Kelola pencadangan database cloud (snapshot JSONB), ekspor file cadangan lokal (<code>.json</code> / <code>.sql</code>), serta pemulihan dokumen yang terhapus.</p>
+          <h2>Cadangan &amp; Pemulihan Dokumen</h2>
+          <p>Simpan salinan cadangan data, unduh berkas cadangan ke perangkat Anda, serta pulihkan dokumen yang pernah dihapus.</p>
         </div>
 
         <div id="backupLockNotice" class="auth-lock-notice clay-inset hidden">
-          <strong>Akses Terbatas:</strong> Fitur Hapus, Backup, dan Recovery dokumen hanya dapat diakses oleh Administrator yang sudah masuk.
-          <button id="btnLoginFromBackup" class="btn-clay-primary btn-auth-sm" type="button">Masuk Admin Sekarang</button>
+          <strong>Akses Terbatas:</strong> Hanya pengelola yang dapat mengakses halaman cadangan dan pemulihan.
         </div>
 
         <div id="backupContent">
           <div id="backupSchemaNotice" class="setup-banner clay-inset hidden">
-            <strong>Migrasi SQL Belum Dijalankan:</strong> Jalankan file <code>sql/07_crud_backup_recovery.sql</code> di Supabase SQL Editor untuk mengaktifkan kolom Soft Delete, pelestarian log, dan tabel <code>backup_snapshots</code>.
+            <strong>Perlu Pembaruan Layanan:</strong> Fitur cadangan dan tempat sampah sedang belum aktif sepenuhnya. Hubungi pengelola sistem.
           </div>
 
-          <!-- Kartu Aksi Backup -->
           <div class="backup-actions-grid">
             <div class="backup-action-card clay-inset">
-              <h3>1. Snapshot Cloud</h3>
-              <p>Simpan salinan ketiga tabel ke tabel <code>backup_snapshots</code> di PostgreSQL.</p>
+              <h3>1. Simpan Cadangan</h3>
+              <p>Buat titik pemulihan baru dari seluruh data dokumen dan riwayat saat ini.</p>
               <div class="snapshot-inline-form">
-                <input id="snapshotNameInput" class="clay-input" type="text" placeholder="Label backup (opsional), mis. Sebelum Demo" maxlength="100" />
-                <button id="btnCreateSnapshot" class="btn-clay-primary" type="button">Buat Snapshot</button>
+                <input id="snapshotNameInput" class="clay-input" type="text" placeholder="Nama cadangan (opsional)" maxlength="100" />
+                <button id="btnCreateSnapshot" class="btn-clay-primary" type="button">Buat Cadangan</button>
               </div>
             </div>
 
             <div class="backup-action-card clay-inset">
-              <h3>2. Unduh File Cadangan</h3>
-              <p>Ekspor seluruh data database ke perangkat Anda sebagai cadangan eksternal.</p>
+              <h3>2. Unduh Salinan</h3>
+              <p>Simpan berkas cadangan ke perangkat Anda sebagai arsip cadangan tambahan.</p>
               <div class="backup-btn-row">
-                <button id="btnDownloadJson" class="btn-clay-secondary" type="button">Unduh JSON</button>
-                <button id="btnDownloadSql" class="btn-clay-secondary" type="button">Unduh SQL</button>
+                <button id="btnDownloadJson" class="btn-clay-secondary" type="button">Unduh Data (.json)</button>
+                <button id="btnDownloadSql" class="btn-clay-secondary" type="button">Unduh Arsip (.sql)</button>
               </div>
             </div>
 
             <div class="backup-action-card clay-inset">
-              <h3>3. Pulihkan dari File</h3>
-              <p>Unggah file backup <code>.json</code> untuk mengembalikan data yang hilang (upsert aman).</p>
-              <label for="importBackupFile" class="btn-clay-secondary file-trigger-btn">Pilih File Backup (.json)</label>
+              <h3>3. Pulihkan dari Berkas</h3>
+              <p>Pilih berkas cadangan yang sebelumnya pernah Anda unduh untuk mengembalikan data.</p>
+              <label for="importBackupFile" class="btn-clay-secondary file-trigger-btn">Pilih Berkas Cadangan</label>
               <input id="importBackupFile" type="file" accept=".json,application/json" class="hidden" />
             </div>
           </div>
 
           <div id="backupMessage" class="backup-msg" aria-live="polite"></div>
 
-          <!-- Sub-panel: Tempat Sampah / Recycle Bin -->
           <div class="sub-panel">
             <div class="sub-panel-head">
-              <h3>Tempat Sampah Dokumen (Soft Delete)</h3>
+              <h3>Tempat Sampah Dokumen</h3>
               <span id="trashCountBadge" class="badge badge-cat">0 dokumen</span>
             </div>
-            <p class="sub-panel-desc">Dokumen yang dihapus dari Daftar Arsip masuk ke sini terlebih dahulu sehingga dapat dipulihkan (<em>recovery</em>) sewaktu-waktu.</p>
+            <p class="sub-panel-desc">Dokumen yang dihapus akan disimpan sementara di sini sehingga dapat dipulihkan kapan saja.</p>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>Kode Arsip</th>
-                    <th>Judul Dokumen &amp; File</th>
+                    <th>Judul Dokumen &amp; Berkas</th>
                     <th>Dihapus Oleh</th>
                     <th>Waktu Dihapus</th>
-                    <th>Aksi Recovery</th>
+                    <th>Tindakan</th>
                   </tr>
                 </thead>
                 <tbody id="trashTableBody">
@@ -368,26 +344,25 @@
             </div>
           </div>
 
-          <!-- Sub-panel: Riwayat Snapshot Cloud -->
           <div class="sub-panel">
             <div class="sub-panel-head">
-              <h3>Riwayat Snapshot Backup Cloud</h3>
-              <span id="snapshotCountBadge" class="badge badge-cat">0 snapshot</span>
+              <h3>Riwayat Cadangan Data</h3>
+              <span id="snapshotCountBadge" class="badge badge-cat">0 cadangan</span>
             </div>
-            <p class="sub-panel-desc">Daftar titik pemulihan (<em>restore point</em>) yang tersimpan di tabel <code>backup_snapshots</code>.</p>
+            <p class="sub-panel-desc">Daftar titik pemulihan yang pernah disimpan sebelumnya.</p>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Nama Snapshot</th>
-                    <th>Isi Data</th>
+                    <th>Nama Cadangan</th>
+                    <th>Ringkasan Isi</th>
                     <th>Dibuat Oleh</th>
-                    <th>Waktu Backup</th>
-                    <th>Aksi Restore</th>
+                    <th>Waktu Cadangan</th>
+                    <th>Tindakan</th>
                   </tr>
                 </thead>
                 <tbody id="snapshotTableBody">
-                  <tr><td colspan="5" class="empty-cell">Belum ada snapshot backup cloud.</td></tr>
+                  <tr><td colspan="5" class="empty-cell">Belum ada cadangan data tersimpan.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -397,20 +372,20 @@
     </main>
   </div>
 
-  <!-- Modal Login Admin -->
+  <!-- Modal Masuk Pengelola (hanya terbuka lewat #admin, Ctrl+Shift+A, atau ketuk logo 5x) -->
   <div id="loginModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
     <div class="modal-box modal-box-sm clay-card">
       <div class="modal-head">
         <div>
-          <strong id="loginModalTitle">Masuk Administrator</strong>
-          <div class="modal-sub">Gunakan akun terdaftar pada Supabase Authentication</div>
+          <strong id="loginModalTitle">Masuk Pengelola</strong>
+          <div class="modal-sub">Masukkan email dan kata sandi akun Anda</div>
         </div>
         <button id="btnCloseLogin" class="btn-clay-secondary btn-auth-sm" type="button">Tutup</button>
       </div>
       <form id="loginForm" class="login-form-body">
         <div class="field">
-          <label for="loginEmail">Email Admin</label>
-          <input id="loginEmail" class="clay-input" type="email" placeholder="admin@arsipawan.id" autocomplete="username" required />
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" class="clay-input" type="email" placeholder="nama@domain.com" autocomplete="username" required />
         </div>
         <div class="field">
           <label for="loginPassword">Kata Sandi</label>
@@ -424,13 +399,13 @@
     </div>
   </div>
 
-  <!-- Modal Edit Dokumen (CRUD Update) -->
+  <!-- Modal Edit Dokumen -->
   <div id="editModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
     <div class="modal-box modal-box-md clay-card">
       <div class="modal-head">
         <div>
           <strong id="editModalTitle">Edit Dokumen Arsip</strong>
-          <div class="modal-sub">Perbarui metadata, status, atau ganti file lampiran di Cloud Storage</div>
+          <div class="modal-sub">Perbarui informasi dokumen, status, atau ganti berkas lampiran</div>
         </div>
         <button id="btnCloseEdit" class="btn-clay-secondary btn-auth-sm" type="button">Tutup</button>
       </div>
@@ -466,7 +441,7 @@
             </select>
           </div>
           <div class="field">
-            <label for="editFile">Ganti File (Opsional, PDF/PNG/JPG maks. 5 MB)</label>
+            <label for="editFile">Ganti Berkas (Opsional, maks. 5 MB)</label>
             <input id="editFile" class="clay-input" type="file" accept=".pdf,.png,.jpg,.jpeg" />
           </div>
           <div class="field field-full form-actions">
@@ -478,7 +453,7 @@
     </div>
   </div>
 
-  <!-- Modal Konfirmasi Umum (Soft Delete, Hard Delete, Restore Snapshot, dll.) -->
+  <!-- Modal Konfirmasi Umum -->
   <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
     <div class="modal-box modal-box-sm clay-card">
       <div class="modal-head">
@@ -499,7 +474,7 @@
     </div>
   </div>
 
-  <!-- Modal Preview PDF -->
+  <!-- Modal Preview Dokumen PDF -->
   <div id="previewModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-box clay-card">
       <div class="modal-head">
@@ -512,7 +487,7 @@
           <button id="btnCloseModal" class="btn-clay-primary" type="button">Tutup</button>
         </div>
       </div>
-      <iframe id="previewFrame" title="Pratinjau File Cloud"></iframe>
+      <iframe id="previewFrame" title="Pratinjau Dokumen"></iframe>
     </div>
   </div>
 
