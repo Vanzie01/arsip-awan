@@ -246,8 +246,8 @@ body.drawer-open {
 
 /* ==================== SIDEBAR & BRAND LOCKUP ==================== */
 .sidebar {
-  position: sticky;
-  top: var(--sp-6);
+  position: relative;
+  top: auto;
   padding: var(--sp-6) var(--sp-5);
   display: flex;
   flex-direction: column;
@@ -1057,3 +1057,5 @@ code {
 @media (max-width: 640px) {
   .riwayat-toolbar { grid-template-columns: 1fr; }
 }
+
+.brand-lockup { cursor: pointer; user-select: none; }
