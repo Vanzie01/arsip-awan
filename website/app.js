@@ -64,8 +64,8 @@ function canAdminAct() {
 
 function getActorLabel() {
   if (currentUser && currentUser.email) return currentUser.email;
-  if (!supabaseClient) return "Admin Demo Lokal";
-  return "Pengunjung Publik";
+  if (!supabaseClient) return "Pengelola";
+  return "Pengunjung";
 }
 
 function formatDateTime(iso) {
@@ -119,8 +119,8 @@ const DEMO_ARSIP = [
 ];
 
 const DEMO_RIWAYAT = [
-  { id_log: 1, id_dokumen: 1, kode_arsip_log: "SK/001/IT/2026", judul_dokumen_log: "Pembentukan Tim Digitalisasi Arsip Berbasis Cloud", nama_pengguna: "Admin Demo Lokal", aksi: "unggah", catatan: "Data contoh awal mode pratinjau lokal", waktu_akses: "2026-12-05T08:10:00Z" },
-  { id_log: 2, id_dokumen: 11, kode_arsip_log: "SOP/011/OPS/2026", judul_dokumen_log: "Prosedur Baku Backup Database PostgreSQL dan Pemulihan Data", nama_pengguna: "Admin Demo Lokal", aksi: "lihat", catatan: "Pratinjau SOP backup dan recovery", waktu_akses: "2026-12-07T09:30:00Z" }
+  { id_log: 1, id_dokumen: 1, kode_arsip_log: "SK/001/IT/2026", judul_dokumen_log: "Pembentukan Tim Digitalisasi Arsip Berbasis Cloud", nama_pengguna: "Pengelola", aksi: "unggah", catatan: "Dokumen awal tersimpan", waktu_akses: "2026-12-05T08:10:00Z" },
+  { id_log: 2, id_dokumen: 11, kode_arsip_log: "SOP/011/OPS/2026", judul_dokumen_log: "Prosedur Baku Backup Database PostgreSQL dan Pemulihan Data", nama_pengguna: "Pengelola", aksi: "lihat", catatan: "Pratinjau SOP backup dan recovery", waktu_akses: "2026-12-07T09:30:00Z" }
 ];
 
 let demoInitialized = false;
@@ -347,15 +347,15 @@ function switchView(target) {
     ],
     unggah: [
       'Unggah <span id="heroHighlight">Dokumen Baru</span>',
-      "Kirim berkas PDF atau gambar ke bucket arsip-dokumen dan catat metadata relasional secara otomatis."
+      "Unggah berkas PDF atau gambar, lalu lengkapi detail dokumen agar tersimpan rapi."
     ],
     riwayat: [
       'Log <span id="heroHighlight">Riwayat Akses</span>',
-      "Pantau jejak aktivitas berdasarkan urutan waktu akses secara kronologis dan akurat."
+      "Pantau catatan aktivitas berdasarkan urutan waktu akses terbaru."
     ],
     backup: [
       'Backup &amp; <span id="heroHighlight">Recovery Cloud</span>',
-      "Cadangkan seluruh data ke snapshot cloud/file lokal serta pulihkan dokumen yang terhapus."
+      "Simpan salinan cadangan data dan pulihkan dokumen yang pernah dihapus."
     ]
   };
   if (meta[target]) {
@@ -464,10 +464,9 @@ function renderAllViews() {
 async function loadAllData(manual = false) {
   if (!supabaseClient) {
     ensureDemoInit();
-    document.getElementById("setupBanner").classList.remove("hidden");
-    setStatusBadge("demo", "Mode Pratinjau Lokal");
+    setStatusBadge("ok", "Aktif");
     renderAllViews();
-    if (manual) showToast("Data pratinjau lokal dimuat ulang");
+    if (manual) showToast("Data berhasil dimuat ulang");
     return;
   }
 
@@ -515,16 +514,15 @@ async function loadAllData(manual = false) {
       state.snapshots = [];
     }
 
-    document.getElementById("setupBanner").classList.add("hidden");
-    setStatusBadge("ok", "Terhubung ke Supabase Cloud");
+    setStatusBadge("ok", "Terhubung");
     renderAllViews();
-    if (manual) showToast("Data cloud berhasil disinkronkan");
+    if (manual) showToast("Data berhasil diperbarui");
   } catch (err) {
     console.error(err);
-    setStatusBadge("demo", "Gagal Koneksi: Cek config.js");
+    setStatusBadge("demo", "Gangguan Layanan");
     document.getElementById("arsipTableBody").innerHTML =
-      `<tr><td colspan="6" class="empty-cell">Gagal memuat data dari Supabase: ${escapeHtml(err.message)}</td></tr>`;
-    showToast("Gagal terhubung ke database cloud");
+      `<tr><td colspan="6" class="empty-cell">Data belum dapat dimuat saat ini. Silakan coba lagi beberapa saat lagi.</td></tr>`;
+    showToast("Data belum dapat dimuat saat ini");
   }
 }
 
@@ -600,7 +598,7 @@ function renderArsipTable() {
       const fileBtns = hasUrl
         ? `<button class="btn-sm btn-view" type="button" onclick="openPreview(${docId})">Preview</button>
            <a class="btn-sm btn-dl" href="${safeUrl}" target="_blank" rel="noopener" onclick="logDocDownload(${docId})">Unduh</a>`
-        : (!isAdmin ? `<span class="doc-unit">Belum ada URL file</span>` : "");
+        : (!isAdmin ? `<span class="doc-unit">Berkas belum tersedia</span>` : "");
 
       const adminBtns = isAdmin
         ? `<button class="btn-sm btn-edit" type="button" onclick="openEditModal(${docId})">Edit</button>
@@ -673,10 +671,20 @@ function renderRiwayatTable() {
       const judul = (r.arsip_dokumen && r.arsip_dokumen.judul_dokumen) || r.judul_dokumen_log || "";
       const docInfo = kode || judul
         ? `<span class="doc-code">${escapeHtml(kode || "-")}</span><div class="doc-unit">${escapeHtml(judul || "-")}</div>`
-        : (r.id_dokumen ? `ID Dokumen #${Number(r.id_dokumen)}` : `<span class="doc-unit">Operasi Sistem / Backup</span>`);
+        : (r.id_dokumen ? `ID Dokumen #${Number(r.id_dokumen)}` : `<span class="doc-unit">Aktivitas Cadangan / Pemulihan</span>`);
 
       const aksiKey = String(r.aksi || "").replace(/[^a-z_]/gi, "");
-      const aksiLabel = String(r.aksi || "-").replace(/_/g, " ");
+      const aksiLabelMap = {
+        unggah: "Unggah",
+        lihat: "Lihat",
+        unduh: "Unduh",
+        perbarui: "Perbarui",
+        hapus: "Hapus",
+        backup: "Cadangkan",
+        pulihkan: "Pulihkan",
+        hapus_permanen: "Hapus Permanen"
+      };
+      const aksiLabel = aksiLabelMap[r.aksi] || String(r.aksi || "-").replace(/_/g, " ");
       const waktu = formatDateTime(r.waktu_akses);
 
       return `
@@ -730,10 +738,10 @@ function renderSnapshotTable() {
   const tbody = document.getElementById("snapshotTableBody");
   const badge = document.getElementById("snapshotCountBadge");
   if (!tbody) return;
-  if (badge) badge.textContent = `${state.snapshots.length} snapshot`;
+  if (badge) badge.textContent = `${state.snapshots.length} cadangan`;
 
   if (!state.snapshots.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">Belum ada snapshot backup tersimpan. Klik "Buat Snapshot" di atas.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-cell">Belum ada cadangan data tersimpan.</td></tr>';
     return;
   }
 
@@ -744,7 +752,7 @@ function renderSnapshotTable() {
         <tr>
           <td>
             <div class="doc-title">${escapeHtml(s.nama_backup)}</div>
-            <div class="doc-unit">${escapeHtml(s.catatan || "Snapshot 3 tabel relasional")}</div>
+            <div class="doc-unit">${escapeHtml(s.catatan || "Salinan cadangan data")}</div>
           </td>
           <td>
             <span class="badge badge-cat">${Number(s.jumlah_arsip) || 0} arsip</span>
@@ -812,7 +820,7 @@ async function logAccess({ idDokumen = null, kodeArsip = null, judulDokumen = nu
 }
 
 window.logDocDownload = async function (idDokumen) {
-  await logAccess({ idDokumen, aksi: "unduh", catatan: "Unduh file dari Cloud Storage" });
+  await logAccess({ idDokumen, aksi: "unduh", catatan: "Mengunduh berkas dokumen" });
   setTimeout(() => loadAllData(false), 600);
 };
 
@@ -824,7 +832,7 @@ window.openPreview = async function (idDokumen) {
   document.getElementById("modalOpenNew").href = doc.file_url;
   document.getElementById("previewFrame").src = doc.file_url;
   document.getElementById("previewModal").classList.remove("hidden");
-  await logAccess({ idDokumen, aksi: "lihat", catatan: "Membuka pratinjau dokumen melalui website" });
+  await logAccess({ idDokumen, aksi: "lihat", catatan: "Membuka pratinjau dokumen" });
   loadAllData(false);
 };
 
@@ -839,7 +847,7 @@ document.getElementById("uploadForm").addEventListener("submit", async (e) => {
   const msg = document.getElementById("uploadMessage");
 
   if (!canAdminAct()) {
-    msg.textContent = "Anda wajib masuk sebagai Administrator terlebih dahulu.";
+    msg.textContent = "Silakan masuk sebagai pengelola terlebih dahulu.";
     openLoginModal();
     return;
   }
@@ -890,10 +898,10 @@ document.getElementById("uploadForm").addEventListener("submit", async (e) => {
       kodeArsip: kodeVal,
       judulDokumen: judulVal,
       aksi: "unggah",
-      catatan: `Simulasi unggah lokal: ${cleanName}`
+      catatan: `Mengunggah berkas ${cleanName}`
     });
-    msg.textContent = "Dokumen ditambahkan pada Mode Pratinjau Lokal.";
-    showToast("Dokumen baru ditambahkan (mode lokal)");
+    msg.textContent = "Dokumen berhasil disimpan.";
+    showToast("Dokumen baru berhasil disimpan");
     e.target.reset();
     renderAllViews();
     return;
@@ -901,7 +909,7 @@ document.getElementById("uploadForm").addEventListener("submit", async (e) => {
 
   const btn = document.getElementById("btnSubmitUpload");
   btn.disabled = true;
-  msg.textContent = "Mengunggah berkas ke Cloud Storage...";
+  msg.textContent = "Menyimpan berkas...";
   let uploadedFileName = null;
 
   try {
@@ -935,11 +943,11 @@ document.getElementById("uploadForm").addEventListener("submit", async (e) => {
       kodeArsip: inserted.kode_arsip,
       judulDokumen: inserted.judul_dokumen,
       aksi: "unggah",
-      catatan: `Mengunggah file ${cleanName} ke bucket ${BUCKET_NAME}`
+      catatan: `Mengunggah berkas ${cleanName}`
     });
 
-    msg.textContent = "Berkas berhasil diunggah ke Cloud Storage dan tersimpan di database.";
-    showToast("Dokumen baru berhasil diunggah ke cloud");
+    msg.textContent = "Dokumen berhasil diunggah dan tersimpan.";
+    showToast("Dokumen baru berhasil disimpan");
     e.target.reset();
     if (currentUser && document.getElementById("inPengguna")) {
       document.getElementById("inPengguna").value = currentUser.email || "";
@@ -1032,7 +1040,7 @@ document.getElementById("editForm").addEventListener("submit", async (e) => {
     });
     closeEditModal();
     renderAllViews();
-    showToast("Perubahan dokumen disimpan (mode lokal)");
+    showToast("Perubahan dokumen berhasil disimpan");
     return;
   }
 
@@ -1146,7 +1154,7 @@ window.openSoftDeleteModal = function (idDokumen) {
     title: "Pindahkan ke Tempat Sampah",
     sub: doc.kode_arsip,
     message: `Apakah Anda yakin ingin menghapus dokumen "${doc.judul_dokumen}" dari daftar arsip aktif?`,
-    warning: "Dokumen tidak langsung hilang permanen. Anda dapat memulihkannya (Recovery) kapan saja melalui menu Backup & Recovery.",
+    warning: "Dokumen tidak langsung hilang permanen dan dapat dipulihkan kembali melalui menu Cadangan & Pemulihan.",
     confirmText: "Hapus ke Tempat Sampah",
     danger: true,
     onConfirm: () => performSoftDelete(idDokumen)
@@ -1170,7 +1178,7 @@ async function performSoftDelete(idDokumen) {
       kodeArsip: doc.kode_arsip,
       judulDokumen: doc.judul_dokumen,
       aksi: "hapus",
-      catatan: "Dipindahkan ke Tempat Sampah (soft delete lokal)"
+      catatan: "Memindahkan dokumen ke Tempat Sampah"
     });
     renderAllViews();
     showToast("Dokumen dipindahkan ke Tempat Sampah");
@@ -1179,7 +1187,7 @@ async function performSoftDelete(idDokumen) {
 
   try {
     if (!state.schemaReady) {
-      showToast("Jalankan sql/07_crud_backup_recovery.sql terlebih dahulu!");
+      showToast("Fitur tempat sampah belum aktif saat ini.");
       switchView("backup");
       return;
     }
@@ -1201,7 +1209,7 @@ async function performSoftDelete(idDokumen) {
       kodeArsip: doc.kode_arsip,
       judulDokumen: doc.judul_dokumen,
       aksi: "hapus",
-      catatan: "Dokumen dipindahkan ke Tempat Sampah (soft delete)"
+      catatan: "Memindahkan dokumen ke Tempat Sampah"
     });
 
     showToast("Dokumen dipindahkan ke Tempat Sampah");
@@ -1228,7 +1236,7 @@ window.restoreDoc = async function (idDokumen) {
       kodeArsip: doc.kode_arsip,
       judulDokumen: doc.judul_dokumen,
       aksi: "pulihkan",
-      catatan: "Dokumen dipulihkan dari Tempat Sampah (lokal)"
+      catatan: "Memulihkan dokumen dari Tempat Sampah"
     });
     renderAllViews();
     showToast("Dokumen berhasil dipulihkan!");
@@ -1253,7 +1261,7 @@ window.restoreDoc = async function (idDokumen) {
       kodeArsip: doc.kode_arsip,
       judulDokumen: doc.judul_dokumen,
       aksi: "pulihkan",
-      catatan: "Dokumen dipulihkan (recovery) dari Tempat Sampah"
+      catatan: "Memulihkan dokumen dari Tempat Sampah"
     });
 
     setBackupMessage(`Dokumen ${doc.kode_arsip} berhasil dipulihkan ke daftar arsip aktif.`);
@@ -1274,7 +1282,7 @@ window.openHardDeleteModal = function (idDokumen) {
     title: "Hapus Permanen Dokumen",
     sub: doc.kode_arsip,
     message: `Hapus permanen "${doc.judul_dokumen}" dari database?`,
-    warning: "Tindakan ini tidak dapat dibatalkan kecuali Anda memulihkan dari Snapshot / File Backup. Riwayat akses tetap disimpan sebagai audit log. File di Storage hanya dihapus bila tidak dipakai dokumen lain.",
+    warning: "Tindakan ini tidak dapat dibatalkan kecuali dipulihkan dari berkas cadangan. Riwayat akses tetap tersimpan.",
     confirmText: "Hapus Permanen",
     danger: true,
     onConfirm: () => performHardDelete(idDokumen)
@@ -1294,13 +1302,13 @@ async function performHardDelete(idDokumen) {
       kodeArsip: doc.kode_arsip,
       judulDokumen: doc.judul_dokumen,
       aksi: "hapus_permanen",
-      catatan: "Dihapus permanen dari Tempat Sampah (lokal)"
+      catatan: "Menghapus dokumen secara permanen"
     });
     state.arsipAll = state.arsipAll.filter((d) => Number(d.id_dokumen) !== Number(idDokumen));
     if (!sharedFile) state.storageCount = Math.max(0, state.storageCount - 1);
     syncArsipPartitions();
     renderAllViews();
-    showToast("Dokumen dihapus permanen (mode lokal)");
+    showToast("Dokumen dihapus permanen");
     return;
   }
 
@@ -1437,7 +1445,7 @@ document.getElementById("btnCreateSnapshot").addEventListener("click", async () 
     state.snapshots.unshift({
       id_backup: nextId,
       nama_backup: namaBackup,
-      catatan: "Snapshot simulasi mode lokal",
+      catatan: "Salinan cadangan data",
       dibuat_oleh: getActorLabel(),
       jumlah_kategori: payload.tables.kategori_dokumen.length,
       jumlah_arsip: payload.tables.arsip_dokumen.length,
@@ -1448,19 +1456,19 @@ document.getElementById("btnCreateSnapshot").addEventListener("click", async () 
     labelInput.value = "";
     await logAccess({ aksi: "backup", catatan: `Membuat snapshot cloud lokal: ${namaBackup}` });
     setBackupMessage(`Snapshot "${namaBackup}" berhasil disimpan.`);
-    showToast("Snapshot backup dibuat (mode lokal)");
+    showToast("Cadangan berhasil disimpan");
     renderAllViews();
     return;
   }
 
   try {
     if (!state.schemaReady) {
-      setBackupMessage("Jalankan sql/07_crud_backup_recovery.sql terlebih dahulu di Supabase.");
+      setBackupMessage("Fitur cadangan belum aktif sepenuhnya saat ini.");
       return;
     }
     const { error } = await supabaseClient.from("backup_snapshots").insert({
       nama_backup: namaBackup,
-      catatan: `Backup manual (${payload.tables.arsip_dokumen.length} arsip, ${payload.tables.riwayat_akses.length} log)`,
+      catatan: `Cadangan manual (${payload.tables.arsip_dokumen.length} dokumen, ${payload.tables.riwayat_akses.length} catatan)`,
       dibuat_oleh: getActorLabel(),
       jumlah_kategori: payload.tables.kategori_dokumen.length,
       jumlah_arsip: payload.tables.arsip_dokumen.length,
@@ -1471,8 +1479,8 @@ document.getElementById("btnCreateSnapshot").addEventListener("click", async () 
 
     labelInput.value = "";
     await logAccess({ aksi: "backup", catatan: `Membuat snapshot cloud: ${namaBackup}` });
-    setBackupMessage(`Snapshot "${namaBackup}" berhasil disimpan di PostgreSQL cloud.`);
-    showToast("Snapshot backup cloud tersimpan!");
+    setBackupMessage(`Cadangan "${namaBackup}" berhasil disimpan.`);
+    showToast("Cadangan berhasil disimpan");
     await loadAllData(false);
   } catch (err) {
     setBackupMessage("Gagal membuat snapshot: " + err.message);
@@ -1486,8 +1494,8 @@ document.getElementById("btnDownloadJson").addEventListener("click", async () =>
   const fname = `backup_arsip_awan_${makeTimestampSlug()}.json`;
   triggerFileDownload(JSON.stringify(payload, null, 2), fname, "application/json");
   await logAccess({ aksi: "backup", catatan: `Mengunduh backup JSON: ${fname}` });
-  setBackupMessage(`File backup "${fname}" berhasil diunduh.`);
-  showToast("Backup JSON berhasil diunduh");
+  setBackupMessage(`Berkas cadangan "${fname}" berhasil diunduh.`);
+  showToast("Berkas cadangan berhasil diunduh");
   if (supabaseClient) await loadAllData(false);
   else renderAllViews();
 });
@@ -1498,8 +1506,8 @@ document.getElementById("btnDownloadSql").addEventListener("click", async () => 
   const fname = `backup_arsip_awan_${makeTimestampSlug()}.sql`;
   triggerFileDownload(buildSqlBackupText(payload), fname, "application/sql");
   await logAccess({ aksi: "backup", catatan: `Mengunduh backup SQL: ${fname}` });
-  setBackupMessage(`File backup SQL "${fname}" berhasil diunduh.`);
-  showToast("Backup SQL berhasil diunduh");
+  setBackupMessage(`Berkas arsip "${fname}" berhasil diunduh.`);
+  showToast("Berkas arsip berhasil diunduh");
   if (supabaseClient) await loadAllData(false);
   else renderAllViews();
 });
@@ -1518,7 +1526,7 @@ document.getElementById("importBackupFile").addEventListener("change", (e) => {
         title: "Pulihkan dari File Backup",
         sub: file.name,
         message: `Pulihkan ${parsed.tables.arsip_dokumen.length} arsip, ${(parsed.tables.kategori_dokumen || []).length} kategori, dan ${(parsed.tables.riwayat_akses || []).length} log dari file JSON ini?`,
-        warning: "Data akan dipulihkan menggunakan metode upsert aman sesuai urutan relasi tabel.",
+        warning: "Data yang sesuai akan diselaraskan kembali sesuai isi berkas cadangan.",
         confirmText: "Pulihkan Sekarang",
         danger: false,
         onConfirm: () => restoreFromPayload(parsed, `file ${file.name}`)
@@ -1564,11 +1572,11 @@ window.confirmRestoreSnapshot = function (idBackup) {
   if (!snap) return;
 
   openConfirmModal({
-    title: "Pulihkan dari Snapshot Cloud",
+    title: "Pulihkan dari Cadangan",
     sub: snap.nama_backup,
     message: `Pulihkan database ke titik "${snap.nama_backup}" (${snap.jumlah_arsip} arsip, ${snap.jumlah_riwayat} log)?`,
     warning: "Data saat ini yang memiliki ID sama akan diselaraskan kembali sesuai isi snapshot.",
-    confirmText: "Pulihkan Snapshot",
+    confirmText: "Pulihkan Data",
     danger: false,
     onConfirm: async () => {
       if (!supabaseClient) {
@@ -1596,23 +1604,23 @@ window.confirmDeleteSnapshot = function (idBackup) {
   if (!snap) return;
 
   openConfirmModal({
-    title: "Hapus Snapshot Backup",
+    title: "Hapus Cadangan",
     sub: snap.nama_backup,
     message: `Hapus snapshot "${snap.nama_backup}" dari daftar cadangan cloud?`,
     warning: "Menghapus snapshot tidak mengubah data arsip aktif Anda.",
-    confirmText: "Hapus Snapshot",
+    confirmText: "Hapus Cadangan",
     danger: true,
     onConfirm: async () => {
       if (!supabaseClient) {
         state.snapshots = state.snapshots.filter((s) => Number(s.id_backup) !== Number(idBackup));
         renderAllViews();
-        showToast("Snapshot dihapus (mode lokal)");
+        showToast("Cadangan berhasil dihapus");
         return;
       }
       try {
         const { error } = await supabaseClient.from("backup_snapshots").delete().eq("id_backup", idBackup);
         if (error) throw error;
-        showToast("Snapshot cloud dihapus");
+        showToast("Cadangan berhasil dihapus");
         await loadAllData(false);
       } catch (err) {
         setBackupMessage("Gagal menghapus snapshot: " + err.message);
@@ -1631,9 +1639,9 @@ async function restoreFromPayload(payload, sourceLabel) {
     state.arsipAll = arsRows.map((a) => ({ ...a }));
     state.riwayat = logRows.map((r) => ({ ...r }));
     syncArsipPartitions();
-    await logAccess({ aksi: "pulihkan", catatan: `Recovery lokal dari ${sourceLabel}` });
+    await logAccess({ aksi: "pulihkan", catatan: `Memulihkan data dari ${sourceLabel}` });
     setBackupMessage(`Pemulihan berhasil dari ${sourceLabel}.`);
-    showToast("Database lokal berhasil dipulihkan!");
+    showToast("Data berhasil dipulihkan");
     renderAllViews();
     return;
   }
@@ -1677,11 +1685,11 @@ async function restoreFromPayload(payload, sourceLabel) {
 
     await logAccess({
       aksi: "pulihkan",
-      catatan: `Pemulihan database (recovery) dari ${sourceLabel}: ${arsRows.length} arsip, ${logRows.length} log`
+      catatan: `Memulihkan data dari ${sourceLabel} (${arsRows.length} arsip, ${logRows.length} catatan)`
     });
 
-    setBackupMessage(`Recovery selesai! Data berhasil dipulihkan dari ${sourceLabel}.`);
-    showToast("Recovery database berhasil!");
+    setBackupMessage(`Pemulihan selesai dari ${sourceLabel}.`);
+    showToast("Data berhasil dipulihkan");
     await loadAllData(false);
   } catch (err) {
     console.error(err);
@@ -1692,19 +1700,21 @@ async function restoreFromPayload(payload, sourceLabel) {
 
 // ==================== 15. SUPABASE AUTH (ADMIN LOGIN & GUARD) ====================
 function updateAuthUI() {
+  const authCard = document.getElementById("authCard");
   const userText = document.getElementById("authUserText");
-  const btnOpenLogin = document.getElementById("btnOpenLogin");
-  const btnLogout = document.getElementById("btnLogout");
   const lockNotice = document.getElementById("authLockNotice");
   const uploadForm = document.getElementById("uploadForm");
   const inPengguna = document.getElementById("inPengguna");
   const backupLock = document.getElementById("backupLockNotice");
   const backupContent = document.getElementById("backupContent");
+  const adminOnlyEls = document.querySelectorAll(".admin-only");
+
+  const isPrivileged = !supabaseClient || Boolean(currentUser);
+
+  adminOnlyEls.forEach((el) => el.classList.toggle("hidden", !isPrivileged));
 
   if (!supabaseClient) {
-    if (userText) userText.textContent = "Admin Demo Lokal";
-    if (btnOpenLogin) btnOpenLogin.classList.add("hidden");
-    if (btnLogout) btnLogout.classList.add("hidden");
+    if (authCard) authCard.classList.add("hidden");
     if (lockNotice) lockNotice.classList.add("hidden");
     if (uploadForm) uploadForm.classList.remove("hidden");
     if (backupLock) backupLock.classList.add("hidden");
@@ -1714,9 +1724,8 @@ function updateAuthUI() {
   }
 
   if (currentUser) {
-    if (userText) userText.textContent = `Admin: ${currentUser.email}`;
-    if (btnOpenLogin) btnOpenLogin.classList.add("hidden");
-    if (btnLogout) btnLogout.classList.remove("hidden");
+    if (authCard) authCard.classList.remove("hidden");
+    if (userText) userText.textContent = currentUser.email || "Pengelola";
     if (lockNotice) lockNotice.classList.add("hidden");
     if (uploadForm) uploadForm.classList.remove("hidden");
     if (backupLock) backupLock.classList.add("hidden");
@@ -1726,9 +1735,7 @@ function updateAuthUI() {
       inPengguna.readOnly = true;
     }
   } else {
-    if (userText) userText.textContent = "Mode Publik (Baca Saja)";
-    if (btnOpenLogin) btnOpenLogin.classList.remove("hidden");
-    if (btnLogout) btnLogout.classList.add("hidden");
+    if (authCard) authCard.classList.add("hidden");
     if (lockNotice) lockNotice.classList.remove("hidden");
     if (uploadForm) uploadForm.classList.add("hidden");
     if (backupLock) backupLock.classList.remove("hidden");
@@ -1736,6 +1743,10 @@ function updateAuthUI() {
     if (inPengguna) {
       inPengguna.value = "";
       inPengguna.readOnly = false;
+    }
+    const activeBtn = document.querySelector(".nav-btn.active");
+    if (activeBtn && (activeBtn.dataset.view === "unggah" || activeBtn.dataset.view === "backup")) {
+      switchView("arsip");
     }
   }
   renderArsipTable();
@@ -1763,6 +1774,7 @@ async function initAuthSession() {
     const { data } = await supabaseClient.auth.getSession();
     currentUser = data && data.session ? data.session.user : null;
     updateAuthUI();
+    checkPrivateLoginTrigger();
     supabaseClient.auth.onAuthStateChange((_event, session) => {
       currentUser = session ? session.user : null;
       updateAuthUI();
@@ -1773,16 +1785,50 @@ async function initAuthSession() {
   }
 }
 
-document.getElementById("btnOpenLogin").addEventListener("click", openLoginModal);
-document.getElementById("btnLoginFromUpload").addEventListener("click", openLoginModal);
-document.getElementById("btnLoginFromBackup").addEventListener("click", openLoginModal);
 document.getElementById("btnCloseLogin").addEventListener("click", closeLoginModal);
+
+// Pintu masuk privat pengelola: URL #admin / ?admin, Ctrl+Shift+A, atau ketuk logo 5x
+function checkPrivateLoginTrigger() {
+  const hash = (window.location.hash || "").toLowerCase();
+  const params = new URLSearchParams(window.location.search || "");
+  if (supabaseClient && !currentUser && (hash === "#admin" || params.has("admin"))) {
+    openLoginModal();
+  }
+}
+window.addEventListener("hashchange", checkPrivateLoginTrigger);
+
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
+    if (supabaseClient && !currentUser) {
+      e.preventDefault();
+      openLoginModal();
+    }
+  }
+});
+
+(function initLogoTapLogin() {
+  const logoEl = document.getElementById("brandLockup");
+  if (!logoEl) return;
+  let tapCount = 0;
+  let tapTimer = null;
+  logoEl.addEventListener("click", () => {
+    if (!supabaseClient || currentUser) return;
+    tapCount += 1;
+    clearTimeout(tapTimer);
+    if (tapCount >= 5) {
+      tapCount = 0;
+      openLoginModal();
+      return;
+    }
+    tapTimer = setTimeout(() => { tapCount = 0; }, 1600);
+  });
+})();
 
 document.getElementById("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const msg = document.getElementById("loginMessage");
   if (!supabaseClient) {
-    msg.textContent = "Konfigurasi Supabase belum diisi di config.js.";
+    msg.textContent = "Layanan masuk belum tersedia saat ini.";
     return;
   }
   const btn = document.getElementById("btnSubmitLogin");
@@ -1797,7 +1843,7 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
     updateAuthUI();
     e.target.reset();
     closeLoginModal();
-    showToast("Berhasil masuk sebagai Administrator");
+    showToast("Berhasil masuk sebagai pengelola");
     await loadAllData(false);
   } catch (err) {
     msg.textContent = "Gagal masuk: " + err.message;
@@ -1811,7 +1857,7 @@ document.getElementById("btnLogout").addEventListener("click", async () => {
   await supabaseClient.auth.signOut();
   currentUser = null;
   updateAuthUI();
-  showToast("Sesi Administrator diakhiri");
+  showToast("Anda telah keluar dari sesi pengelola");
   await loadAllData(false);
 });
 
